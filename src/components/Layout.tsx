@@ -1,3 +1,4 @@
+import { Logo } from './Logo'
 import { Bot, KeyRound, LayoutDashboard, LogOut, Menu, Moon, Receipt, ScrollText, Server, Sun, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
@@ -18,8 +19,8 @@ const items: Array<{ to: string; label: string; icon: LucideIcon }> = [
 
 function Wordmark() {
   return (
-    <span className="flex items-baseline gap-3">
-      <span className="text-[0.9375rem] font-medium uppercase tracking-[0.34em]">Oryne</span>
+    <span className="flex items-center gap-3">
+      <Logo height={24} />
       <span className="type-label text-paper/50">Admin</span>
     </span>
   )

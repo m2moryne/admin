@@ -3,8 +3,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { Layout } from './components/Layout'
 import { SignInField } from './components/SignInField'
 import { AdminContext } from './components/ui'
-import { adminGet, API_URL, loadToken, saveToken } from './lib/api'
+import { adminGet, API_URL, LIVE_API_URL, loadToken, NETWORK, saveToken, switchNetwork } from './lib/api'
 import { useTheme } from './lib/theme'
+import Access from './pages/Access'
 import Accounts from './pages/Accounts'
 import Agents from './pages/Agents'
 import Keys from './pages/Keys'
@@ -44,6 +45,21 @@ function SignIn({ onSignedIn, error: initialError }: { onSignedIn: (token: strin
         <p className="text-center text-[0.9375rem] font-medium uppercase tracking-[0.34em]">Oryne</p>
         <h1 className="mt-6 text-center text-2xl tracking-[-0.02em]">Admin</h1>
         <p className="mt-2 text-center text-sm text-muted">Sign in with the admin token.</p>
+        {LIVE_API_URL && (
+          <div role="group" aria-label="Network" className="mx-auto mt-6 flex w-fit rounded-full border border-line p-1">
+            {(['testnet', 'mainnet'] as const).map((network) => (
+              <button
+                key={network}
+                type="button"
+                aria-pressed={NETWORK === network}
+                onClick={() => NETWORK !== network && switchNetwork(network)}
+                className={`rounded-full px-4 py-1.5 text-xs capitalize ${NETWORK === network ? 'bg-text text-bg' : 'text-muted'}`}
+              >
+                {network}
+              </button>
+            ))}
+          </div>
+        )}
         <label htmlFor="token" className="mt-8 block text-sm font-medium">
           Admin token
         </label>
@@ -116,6 +132,7 @@ export default function App() {
       <Routes>
         <Route element={<Layout theme={theme} onTheme={setTheme} />}>
           <Route index element={<Overview />} />
+          <Route path="access" element={<Access />} />
           <Route path="accounts" element={<Accounts />} />
           <Route path="wallets" element={<Wallets />} />
           <Route path="agents" element={<Agents />} />

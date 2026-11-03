@@ -1,5 +1,5 @@
 import { Logo } from './Logo'
-import { Bot, KeyRound, LayoutDashboard, LogOut, Menu, Moon, Receipt, ScrollText, Server, Sun, Users, Wallet, X, type LucideIcon } from 'lucide-react'
+import { Bot, KeyRound, UserCheck, LayoutDashboard, LogOut, Menu, Moon, Receipt, ScrollText, Server, Sun, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { cn } from '../lib/format'
@@ -8,6 +8,7 @@ import { useAdmin } from './ui'
 
 const items: Array<{ to: string; label: string; icon: LucideIcon }> = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
+  { to: '/access', label: 'Access', icon: UserCheck },
   { to: '/accounts', label: 'Accounts', icon: Users },
   { to: '/wallets', label: 'Wallets', icon: Wallet },
   { to: '/agents', label: 'Agents', icon: Bot },

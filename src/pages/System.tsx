@@ -14,6 +14,11 @@ type System = {
   webUrl: string
   corsOrigins: string[]
   features: { googleSignIn: boolean; githubSignIn: boolean; devLogin: boolean; aiDebugger: boolean }
+  /** Missing on older API builds. */
+  access?: 'open' | 'invite'
+  activationUsdc?: string | null
+  multipleWallets?: boolean
+  sponsorFees?: { day: string; spent: string; cap: string | null }
   startedAt: number
 }
 
@@ -52,6 +57,18 @@ export default function System() {
               <Row label="Wallet wasm">
                 <Id value={data.walletWasmHash} full />
               </Row>
+              {data.sponsorFees && (
+                <Row label="Fees paid today">
+                  {data.sponsorFees.spent} XLM{data.sponsorFees.cap ? ` of ${data.sponsorFees.cap} XLM a day` : ' (no daily cap)'}
+                </Row>
+              )}
+              {data.access && (
+                <Row label="Who can create wallets">
+                  {data.access === 'invite' ? 'Approved accounts only' : 'Anyone who signs in'}
+                  {data.multipleWallets === false ? ', one wallet each' : ''}
+                  {data.activationUsdc ? `, after a ${data.activationUsdc} USDC card top-up` : ''}
+                </Row>
+              )}
             </dl>
           </Panel>
           <Panel title="Service">

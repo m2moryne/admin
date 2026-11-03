@@ -4,7 +4,36 @@
  * the browser closes.
  */
 
-export const API_URL = ((import.meta.env.VITE_ORYNE_API_URL as string | undefined) ?? 'https://oryne.onrender.com').replace(/\/$/, '')
+const clean = (url: string | undefined) => url?.trim().replace(/\/$/, '') || undefined
+
+/** The testnet API, and the mainnet one when VITE_ORYNE_LIVE_API_URL is set. */
+export const TEST_API_URL = clean(import.meta.env.VITE_ORYNE_API_URL as string | undefined) ?? 'https://oryne.onrender.com'
+export const LIVE_API_URL = clean(import.meta.env.VITE_ORYNE_LIVE_API_URL as string | undefined)
+
+const NETWORK_KEY = 'oryne.admin.network'
+export type AdminNetwork = 'testnet' | 'mainnet'
+
+/** Which API this tab manages. Each network has its own server, database and admin token. */
+export const NETWORK: AdminNetwork = (() => {
+  try {
+    return LIVE_API_URL && sessionStorage.getItem(NETWORK_KEY) === 'mainnet' ? 'mainnet' : 'testnet'
+  } catch {
+    return 'testnet'
+  }
+})()
+
+export const API_URL = NETWORK === 'mainnet' && LIVE_API_URL ? LIVE_API_URL : TEST_API_URL
+
+/** Switches network: signs out (tokens differ per server) and reloads. */
+export function switchNetwork(next: AdminNetwork) {
+  try {
+    sessionStorage.setItem(NETWORK_KEY, next)
+    sessionStorage.removeItem(TOKEN_KEY)
+  } catch {
+    // Storage blocked: stays on testnet.
+  }
+  window.location.reload()
+}
 
 const TOKEN_KEY = 'oryne.admin.token'
 
@@ -42,6 +71,22 @@ export async function adminGet<T>(path: string, token: string): Promise<T> {
   }
   const data = (await response.json().catch(() => ({}))) as T & { error?: string }
   if (response.status === 404) throw new AdminError('The admin API is off. Set ADMIN_TOKEN on the API server.', 404)
+  if (!response.ok) throw new AdminError(data.error ?? `API error ${response.status}`, response.status)
+  return data
+}
+
+export async function adminPost<T>(path: string, token: string, body?: unknown): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/v1/admin${path}`, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+  } catch {
+    throw new AdminError(`Can't reach the API at ${API_URL}.`, 0)
+  }
+  const data = (await response.json().catch(() => ({}))) as T & { error?: string }
   if (!response.ok) throw new AdminError(data.error ?? `API error ${response.status}`, response.status)
   return data
 }

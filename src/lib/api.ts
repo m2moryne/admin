@@ -6,9 +6,11 @@
 
 const clean = (url: string | undefined) => url?.trim().replace(/\/$/, '') || undefined
 
-/** The testnet API, and the mainnet one when VITE_ORYNE_LIVE_API_URL is set. */
+/** The testnet API and the mainnet one; the VITE_ variables override them. */
 export const TEST_API_URL = clean(import.meta.env.VITE_ORYNE_API_URL as string | undefined) ?? 'https://oryne.onrender.com'
-export const LIVE_API_URL = clean(import.meta.env.VITE_ORYNE_LIVE_API_URL as string | undefined)
+export const LIVE_API_URL =
+  clean(import.meta.env.VITE_ORYNE_LIVE_API_URL as string | undefined) ??
+  (import.meta.env.PROD ? 'https://oryne-api-mainnet.onrender.com' : undefined)
 
 const NETWORK_KEY = 'oryne.admin.network'
 export type AdminNetwork = 'testnet' | 'mainnet'

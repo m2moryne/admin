@@ -12,6 +12,8 @@ type Entry = {
   provider: string | null
   note: string | null
   status: 'requested' | 'approved' | 'declined'
+  /** May create a wallet without the activation top-up. */
+  noDeposit?: boolean
   wallets: number
   createdAt: number
   decidedAt: number | null
@@ -38,6 +40,7 @@ export default function Access() {
   const { data, error, reload } = useAdminData<{ mode: 'open' | 'invite'; entries: Entry[] }>('/access')
   const activations = useAdminData<{ activations: Activation[] }>('/activations?limit=50')
   const [email, setEmail] = useState('')
+  const [skipDeposit, setSkipDeposit] = useState(false)
   const [busy, setBusy] = useState<string | null>(null)
   const [actionError, setActionError] = useState<string | null>(null)
 
@@ -57,8 +60,9 @@ export default function Access() {
   const invite = (event: FormEvent) => {
     event.preventDefault()
     void act('invite', async () => {
-      await adminPost('/access', token, { email })
+      await adminPost('/access', token, { email, noDeposit: skipDeposit })
       setEmail('')
+      setSkipDeposit(false)
     })
   }
 
@@ -99,7 +103,11 @@ export default function Access() {
               Approve email
             </button>
           </form>
-          <p className="mt-3 text-xs text-muted">Any sign-in with this email (Google, GitHub or an email code) can then create a wallet.</p>
+          <label className="mt-3 flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={skipDeposit} onChange={(event) => setSkipDeposit(event.target.checked)} />
+            No deposit: they can create their wallet without the card top-up
+          </label>
+          <p className="mt-2 text-xs text-muted">Any sign-in with this email (Google, GitHub or an email code) can then create a wallet.</p>
         </Panel>
 
         <Panel title={`Requests and approvals${waiting ? ` · ${waiting} waiting` : ''}`} flush>
@@ -119,11 +127,32 @@ export default function Access() {
                   <td className={`${cell} whitespace-nowrap text-muted`}>{when(entry.createdAt)}</td>
                   <td className={`${cell} text-right`}>
                     <StatusText status={entry.status} />
+                    {entry.status === 'approved' && entry.noDeposit && <p className="text-xs text-good">No deposit</p>}
                     {entry.wallets > 0 && <p className="text-xs text-muted">{entry.wallets} wallet</p>}
-                    <div className="mt-2 flex justify-end gap-2">
+                    <div className="mt-2 flex flex-wrap justify-end gap-2">
                       {entry.status !== 'approved' && (
-                        <button type="button" disabled={!!busy} className={button} onClick={() => act(entry.id, () => adminPost(`/access/${entry.id}/approve`, token))}>
-                          Approve
+                        <>
+                          <button type="button" disabled={!!busy} className={button} onClick={() => act(entry.id, () => adminPost(`/access/${entry.id}/approve`, token))}>
+                            Approve
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!!busy}
+                            className={button}
+                            onClick={() => act(entry.id, () => adminPost(`/access/${entry.id}/approve`, token, { noDeposit: true }))}
+                          >
+                            Approve, no deposit
+                          </button>
+                        </>
+                      )}
+                      {entry.status === 'approved' && entry.wallets === 0 && (
+                        <button
+                          type="button"
+                          disabled={!!busy}
+                          className={button}
+                          onClick={() => act(entry.id, () => adminPost(`/access/${entry.id}/deposit`, token, { required: !!entry.noDeposit }))}
+                        >
+                          {entry.noDeposit ? 'Require deposit' : 'Waive deposit'}
                         </button>
                       )}
                       {entry.status !== 'declined' && (

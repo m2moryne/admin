@@ -35,9 +35,9 @@ ADMIN_TOKEN=<32+ characters> ADMIN_URL=http://localhost:5175 npm run dev:api
 
 1. Put this folder in its own repository and import it in Vercel. `vercel.json`
    sets the build, the SPA fallback, and `noindex` / no-framing headers.
-2. In Vercel, set `VITE_ORYNE_API_URL` (e.g. `https://oryne.onrender.com`).
+2. In Vercel, set `VITE_ORYNE_API_URL` (e.g. `https://testnet-apiv1.oryne.org`).
 3. Give it a domain, e.g. `admin.oryne.org`.
-4. On the API host (Render):
+4. On the API server (in its env file under `deploy/`, then restart it):
    - set `ADMIN_TOKEN` to a long random value:
      `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
    - set `ADMIN_URL` to this site's address, e.g. `https://adminweb.oryne.org`;

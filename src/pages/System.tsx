@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react'
-import { Id, Notice, PageHeader, Panel, useAdminData } from '../components/ui'
-import { API_URL } from '../lib/api'
+import { useState, type ReactNode } from 'react'
+import { Id, Notice, PageHeader, Panel, useAdmin, useAdminData } from '../components/ui'
+import { adminPost, API_URL } from '../lib/api'
 import { cn, explorer, when } from '../lib/format'
 
 type System = {
@@ -19,7 +19,96 @@ type System = {
   activationUsdc?: string | null
   multipleWallets?: boolean
   sponsorFees?: { day: string; spent: string; cap: string | null }
+  channels?: { count: number; busy: number[] }
+  stopped?: Stopped
   startedAt: number
+}
+
+type Stopped = { payments: boolean; wallets: boolean; topups: boolean; message: string }
+
+const parts: Array<{ name: 'payments' | 'wallets' | 'topups'; label: string; note: string }> = [
+  { name: 'payments', label: 'Agent payments', note: 'Agents are told payments are paused; nothing is charged.' },
+  { name: 'wallets', label: 'New wallets', note: 'Nobody can create a wallet. Existing ones keep working.' },
+  { name: 'topups', label: 'Card top-ups', note: 'No new card payments start. Ones already paid still arrive.' },
+]
+
+/** Stops part of Oryne within seconds, for when something is wrong. */
+function EmergencyStop({ stopped, onChange }: { stopped: Stopped; onChange: () => Promise<unknown> | void }) {
+  const { token, me } = useAdmin()
+  const [asking, setAsking] = useState<string | null>(null)
+  const [message, setMessage] = useState(stopped.message)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const allowed = me?.role === 'superadmin'
+
+  const set = async (name: string, value: boolean) => {
+    setBusy(true)
+    setError(null)
+    try {
+      await adminPost('/controls', token, { [name]: value, message })
+      setAsking(null)
+      await onChange()
+    } catch (reason) {
+      setError((reason as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const button = 'rounded-full border px-3 py-1 text-xs transition-colors disabled:opacity-45'
+  return (
+    <Panel title="Emergency stop">
+      <p className="mb-4 text-sm text-muted">
+        Takes effect in a few seconds. Owners can always pause agents and withdraw their money, whatever is stopped here.
+      </p>
+      {error && <Notice>{error}</Notice>}
+      <dl>
+        {parts.map((part) => (
+          <Row key={part.name} label={part.label}>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span>
+                <span className={cn('font-medium', stopped[part.name] ? 'text-accent' : 'text-good')}>{stopped[part.name] ? 'Stopped' : 'Running'}</span>
+                <span className="mt-1 block text-xs text-muted">{part.note}</span>
+              </span>
+              {allowed &&
+                (stopped[part.name] ? (
+                  <button type="button" disabled={busy} onClick={() => void set(part.name, false)} className={cn(button, 'border-line hover:border-text')}>
+                    Resume
+                  </button>
+                ) : asking === part.name ? (
+                  <span className="flex gap-2">
+                    <button type="button" disabled={busy} onClick={() => void set(part.name, true)} className={cn(button, 'border-accent text-accent')}>
+                      Yes, stop it
+                    </button>
+                    <button type="button" onClick={() => setAsking(null)} className={cn(button, 'border-line hover:border-text')}>
+                      Cancel
+                    </button>
+                  </span>
+                ) : (
+                  <button type="button" disabled={busy} onClick={() => setAsking(part.name)} className={cn(button, 'border-line hover:border-text')}>
+                    Stop…
+                  </button>
+                ))}
+            </div>
+          </Row>
+        ))}
+      </dl>
+      {allowed ? (
+        <label className="mt-4 block text-sm">
+          What people are told (optional)
+          <input
+            value={message}
+            maxLength={200}
+            onChange={(event) => setMessage(event.target.value)}
+            placeholder="Oryne has paused payments for a moment. Nothing was charged. Try again soon."
+            className="mt-2 h-10 w-full border border-line bg-bg px-3 text-sm outline-none focus:border-text"
+          />
+        </label>
+      ) : (
+        <p className="mt-4 text-xs text-muted">Only a superadmin can change this.</p>
+      )}
+    </Panel>
+  )
 }
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
@@ -36,7 +125,7 @@ function OnOff({ on }: { on: boolean }) {
 }
 
 export default function System() {
-  const { data, error } = useAdminData<System>('/system')
+  const { data, error, reload } = useAdminData<System>('/system')
 
   return (
     <>
@@ -44,6 +133,7 @@ export default function System() {
       {error && <Notice>{error}</Notice>}
       {data && (
         <div className="grid gap-4 xl:grid-cols-2">
+          {data.stopped && <EmergencyStop stopped={data.stopped} onChange={reload} />}
           <Panel title="Network">
             <dl>
               <Row label="Network">{data.network}</Row>
@@ -60,6 +150,12 @@ export default function System() {
               {data.sponsorFees && (
                 <Row label="Fees paid today">
                   {data.sponsorFees.spent} XLM{data.sponsorFees.cap ? ` of ${data.sponsorFees.cap} XLM a day` : ' (no daily cap)'}
+                </Row>
+              )}
+              {data.channels && (
+                <Row label="Payments at once">
+                  {data.channels.count || '1 (no channel accounts)'}
+                  {data.channels.busy.some(Boolean) ? `, ${data.channels.busy.reduce((sum, count) => sum + count, 0)} in progress` : ''}
                 </Row>
               )}
               {data.access && (

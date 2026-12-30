@@ -1,5 +1,5 @@
 import { Logo } from './Logo'
-import { Bot, KeyRound, UserCheck, LayoutDashboard, LogOut, Menu, Moon, Receipt, ScrollText, Server, Sun, Users, Wallet, X, type LucideIcon } from 'lucide-react'
+import { Bot, KeyRound, MessagesSquare, ShieldCheck, UserCheck, LayoutDashboard, LogOut, Menu, Moon, Receipt, ScrollText, Server, Sun, Users, Wallet, X, type LucideIcon } from 'lucide-react'
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { cn } from '../lib/format'
@@ -9,12 +9,14 @@ import { useAdmin } from './ui'
 const items: Array<{ to: string; label: string; icon: LucideIcon }> = [
   { to: '/', label: 'Overview', icon: LayoutDashboard },
   { to: '/access', label: 'Access', icon: UserCheck },
+  { to: '/community', label: 'Community', icon: MessagesSquare },
   { to: '/accounts', label: 'Accounts', icon: Users },
   { to: '/wallets', label: 'Wallets', icon: Wallet },
   { to: '/agents', label: 'Agents', icon: Bot },
   { to: '/payments', label: 'Payments', icon: Receipt },
   { to: '/requests', label: 'Requests', icon: ScrollText },
   { to: '/keys', label: 'API keys', icon: KeyRound },
+  { to: '/admins', label: 'Admins', icon: ShieldCheck },
   { to: '/system', label: 'System', icon: Server },
 ]
 
@@ -28,7 +30,8 @@ function Wordmark() {
 }
 
 function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
-  const { network } = useAdmin()
+  const { network, me } = useAdmin()
+  const visible = items.filter((item) => item.to !== '/admins' || me?.role === 'superadmin')
   return (
     <div className="flex h-full flex-col px-4 pb-4 pt-6">
       <div className="px-3">
@@ -40,7 +43,7 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
       </p>
       <nav aria-label="Admin" className="mt-7">
         <ul className="space-y-0.5">
-          {items.map((item) => (
+          {visible.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
@@ -60,7 +63,10 @@ function Sidebar({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </ul>
       </nav>
-      <p className="mt-auto px-3 pt-6 text-xs leading-relaxed text-paper/45">Read-only. Changes happen in the product, signed by owners.</p>
+      <div className="mt-auto px-3 pt-6 text-xs leading-relaxed text-paper/45">
+        {me && <p className="truncate text-paper/70">{me.email}</p>}
+        <p>Wallets and limits change only in the product, signed by their owners.</p>
+      </div>
     </div>
   )
 }

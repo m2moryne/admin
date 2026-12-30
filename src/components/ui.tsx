@@ -1,13 +1,14 @@
 import { Check, Copy, type LucideIcon } from 'lucide-react'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
-import { adminGet, AdminError } from '../lib/api'
+import { adminGet, AdminError, type AdminMe } from '../lib/api'
 import { cn } from '../lib/format'
 
 /** The signed-in admin: their token and a way out. */
-export const AdminContext = createContext<{ token: string; signOut: () => void; network: string }>({
+export const AdminContext = createContext<{ token: string; signOut: () => void; network: string; me: AdminMe | null }>({
   token: '',
   signOut: () => {},
   network: 'stellar-testnet',
+  me: null,
 })
 export const useAdmin = () => useContext(AdminContext)
 

@@ -4,7 +4,11 @@
  * the browser closes.
  */
 
-const clean = (url: string | undefined) => url?.trim().replace(/\/$/, '') || undefined
+const clean = (url: string | undefined) => {
+  const address = url?.trim().replace(/\/$/, '')
+  // Oryne left Render in November 2026. A VITE_ setting that still names it would send the admin's password there.
+  return address && !/\.onrender\.com$/i.test(address) ? address : undefined
+}
 
 /** The testnet API and the mainnet one; the VITE_ variables override them. */
 export const TEST_API_URL = clean(import.meta.env.VITE_ORYNE_API_URL as string | undefined) ?? 'https://testnet-apiv1.oryne.org'
@@ -91,4 +95,24 @@ export async function adminPost<T>(path: string, token: string, body?: unknown):
   const data = (await response.json().catch(() => ({}))) as T & { error?: string }
   if (!response.ok) throw new AdminError(data.error ?? `API error ${response.status}`, response.status)
   return data
+}
+
+export type AdminMe = { email: string; role: 'superadmin' | 'admin'; mustChange: boolean }
+
+/** Signs in with an email and password. The answer carries a session token (twelve hours). */
+export async function adminLogin(email: string, password: string): Promise<AdminMe & { token: string }> {
+  let response: Response
+  try {
+    response = await fetch(`${API_URL}/v1/admin/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password }),
+    })
+  } catch {
+    throw new AdminError(`Can't reach the API at ${API_URL}. This site's address may not be in its allowed origins (ADMIN_URL).`, 0)
+  }
+  const data = (await response.json().catch(() => ({}))) as { error?: string } & Partial<AdminMe & { token: string }>
+  if (response.status === 404) throw new AdminError('The admin is off on this server. Set ADMIN_EMAIL and ADMIN_PASSWORD_HASH on the API.', 404)
+  if (!response.ok || !data.token) throw new AdminError(data.error ?? `API error ${response.status}`, response.status)
+  return data as AdminMe & { token: string }
 }

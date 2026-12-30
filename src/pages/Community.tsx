@@ -56,7 +56,7 @@ export default function Community() {
     <>
       <PageHeader
         title="Community"
-        note="Moderators can remove posts, pin and close topics, post in Announcements, and show as the Oryne team. A change takes effect within a few seconds, with no restart."
+        note="Moderators can remove posts, pin and close topics, post in Announcements and Bounties, and show as the Oryne team. A change takes effect within a few seconds, with no restart."
       />
       {(moderators.error || reports.error || actionError) && <Notice>{moderators.error ?? reports.error ?? actionError}</Notice>}
 
